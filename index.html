@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"> <!-- 한글이 깨지지 않게 하는 설정 -->
+<meta name="viewport" content="width=device-width, initial-scale=1"> <!-- 폰·탭에서도 화면에 맞게 -->
+<title>극락 피우기</title>
+<meta name="claude:search" content="극락 피우기: 연못에 연꽃 씨앗을 심고 날마다 돌봐서 꽃을 피우는 키우기 게임. 햇볕 쬐기, 말 걸기, 싱잉볼 들려주기, 물고기 친구 밥 주기 중 하루 3가지를 하면(비 오는 날은 비가 하나를 채워 줌) 다음 날 자라고 7일째에 연꽃이 핀다. 날마다 날씨가 바뀌어 비가 오고, 빗소리와 산새 소리가 들린다. 비스듬히 내려다본 연못 위로 연꽃이 날마다 쑥쑥 올라오고, 물속에는 비단잉어가 헤엄치며, 아침·낮·저녁·밤 빛이 실제 시간에 맞춰 바뀐다. 햇볕을 주면 햇살이 쏟아진다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css"> <!-- 옷 -->
+</head>
+<body>
+  <!-- 1) 위쪽 막대: [?] 쓰는 법 · 이름 · [소리] 자연 소리 켜고 끄기 -->
+  <header class="appbar">
+    <button id="helpBtn" class="icon" aria-label="게임 방법" title="게임 방법">?</button>
+    <div class="title">
+      <h1>극락 피우기</h1>
+      <p id="status" class="sub">1일째 · 씨앗 · 맑음</p>
+    </div>
+    <button id="soundBtn" class="icon" aria-label="자연 소리 켜기" aria-pressed="false" title="빗소리·산새 소리">🔈</button>
+  </header>
+
+  <main>
+    <!-- 2) 연못 장면: 비스듬히 위에서 본 연못 (그림 파일 없이 SVG 코드로 그림)
+         뒤에서 앞 순서로 쌓임: 하늘 → 먼 산 → 물 → 잉어 → 연꽃 그림자(물에 비침) → 연잎 → 연꽃 → 햇살 → 시간 색 -->
+    <div class="sceneWrap" id="stage">
+      <!-- 뒤 그림: 하늘 · 산 · 물 (잉어보다 뒤) -->
+      <svg id="back" viewBox="0 0 400 520" role="img" aria-label="연잎 밭과 맑은 물 위로 크게 피어나는 연꽃">
+        <defs>
+          <!-- 하늘 · 물 색은 시간·날씨에 따라 style.css의 변수(--sky1, --w1 …)로 바뀜 -->
+          <linearGradient id="skyG" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" style="stop-color: var(--sky1)"/><stop offset="1" style="stop-color: var(--sky2)"/>
+          </linearGradient>
+          <linearGradient id="waterG" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" style="stop-color: var(--w1)"/><stop offset=".35" style="stop-color: var(--wf)"/><stop offset=".62" style="stop-color: var(--w2)"/><stop offset="1" style="stop-color: var(--w3)"/>
+          </linearGradient>
+          <linearGradient id="mistG" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="rgba(255,255,255,.35)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/>
+          </linearGradient>
+          <!-- 물속 얼룩: 잡음 무늬로 물빛이 고르지 않게 -->
+          <filter id="mottle" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".008 .03" numOctaves="3" seed="7"/>
+            <feColorMatrix values="0 0 0 0 .6  0 0 0 0 .85  0 0 0 0 .75  0 0 0 1.8 -.85"/>
+          </filter>
+          <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+          <!-- 연잎 색: 보통 초록 · 조금 노랗게 익은 잎 · 솟은 잎 -->
+          <radialGradient id="padG" cx=".45" cy=".4" r=".7">
+            <stop offset="0" stop-color="#a3d06f"/><stop offset=".65" stop-color="#5f9a45"/><stop offset="1" stop-color="#3a6f30"/>
+          </radialGradient>
+          <radialGradient id="padY" cx=".45" cy=".4" r=".7">
+            <stop offset="0" stop-color="#d6dc7e"/><stop offset=".6" stop-color="#8db54f"/><stop offset="1" stop-color="#557f30"/>
+          </radialGradient>
+          <!-- 꽃잎 색: 뿌리는 하얗고 끝은 진분홍 (뒷줄은 조금 진하게, 앞줄은 밝게) -->
+          <linearGradient id="petal" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stop-color="#fff3f6"/><stop offset=".55" stop-color="#f6b3c7"/><stop offset="1" stop-color="#dc5683"/>
+          </linearGradient>
+          <linearGradient id="petalBack" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stop-color="#f7d3dd"/><stop offset=".6" stop-color="#ea93ad"/><stop offset="1" stop-color="#c8436f"/>
+          </linearGradient>
+          <linearGradient id="petalFront" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fbd2de"/><stop offset="1" stop-color="#ec7fa0"/>
+          </linearGradient>
+          <linearGradient id="budG" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stop-color="#7fb35c"/><stop offset=".6" stop-color="#c9c98a"/><stop offset="1" stop-color="#ee9ab4"/>
+          </linearGradient>
+          <linearGradient id="budPink" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stop-color="#b9d58f"/><stop offset=".35" stop-color="#f7cdd9"/><stop offset="1" stop-color="#df5f88"/>
+          </linearGradient>
+          <linearGradient id="stemG" x1="0" x2="1">
+            <stop offset="0" stop-color="#3b7333"/><stop offset=".5" stop-color="#6aa452"/><stop offset="1" stop-color="#3b7333"/>
+          </linearGradient>
+          <radialGradient id="glowG">
+            <stop offset="0" stop-color="rgba(255,236,170,.55)"/><stop offset="1" stop-color="rgba(255,236,170,0)"/>
+          </radialGradient>
+          <radialGradient id="streakG">   <!-- 물에 비친 해·달 기둥 -->
+            <stop offset="0" stop-color="rgba(255,248,225,.7)"/><stop offset="1" stop-color="rgba(255,248,225,0)"/>
+          </radialGradient>
+          <radialGradient id="cloudG">
+            <stop offset="0" stop-color="rgba(0,10,20,.3)"/><stop offset="1" stop-color="rgba(0,10,20,0)"/>
+          </radialGradient>
+          <!-- 햇살 한 줄기: 가운데가 밝고 양옆은 투명 -->
+          <linearGradient id="rayG" x1="0" x2="1">
+            <stop offset="0" stop-color="rgba(255,248,210,0)"/><stop offset=".5" stop-color="rgba(255,248,210,.7)"/><stop offset="1" stop-color="rgba(255,248,210,0)"/>
+          </linearGradient>
+          <radialGradient id="sunWashG" cx=".15" cy="0" r="1.1">
+            <stop offset="0" stop-color="rgba(255,240,190,.6)"/><stop offset=".6" stop-color="rgba(255,240,190,.12)"/><stop offset="1" stop-color="rgba(255,240,190,0)"/>
+          </radialGradient>
+          <clipPath id="reflClip"><rect y="158" width="400" height="110"/></clipPath>
+          <linearGradient id="forestMist" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="rgba(225,240,236,0)"/><stop offset=".8" stop-color="rgba(225,240,236,.3)"/><stop offset="1" stop-color="rgba(225,240,236,.12)"/>
+          </linearGradient>
+          <!-- 숲 붓 터치: 잡음으로 가장자리를 울퉁불퉁 흔들어 "잎 덩어리"처럼 + 거리만큼 흐리게 -->
+          <filter id="leafyFar" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+            <feGaussianBlur stdDeviation="1.6"/>
+          </filter>
+          <filter id="leafyMid" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="5" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G"/>
+            <feGaussianBlur stdDeviation=".8"/>
+          </filter>
+          <filter id="leafyNear" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="9" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+            <feGaussianBlur stdDeviation=".35"/>
+          </filter>
+          <clipPath id="waterClip"><rect y="300" width="400" height="220"/></clipPath>
+          <!-- 흐림 정도: 하늘 구름 · 먼 밭 · 가운데 밭 · 카메라 바로 앞 -->
+          <filter id="blurSky" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+          <filter id="blurFar" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
+          <filter id="blurMid" x="-5%" y="-10%" width="110%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter>
+          <filter id="blurFore" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+
+        <!-- ① 하늘: 밝은 파란 하늘 + 뭉게구름 (흐릿하게) -->
+        <rect width="400" height="200" fill="url(#skyG)"/>
+        <circle id="sunDisc" cx="70" cy="46" r="17"/>
+        <circle id="moon" cx="320" cy="44" r="12"/>
+        <g id="clouds" filter="url(#blurSky)">
+          <ellipse cx="110" cy="70" rx="70" ry="18"/><ellipse cx="150" cy="58" rx="40" ry="16"/>
+          <ellipse cx="300" cy="96" rx="80" ry="16"/><ellipse cx="330" cy="86" rx="40" ry="13"/>
+        </g>
+        <!-- ② 먼 산 세 겹: 멀수록 푸르고 연하게 (공기 때문에 멀리 있는 건 하늘색에 가까워짐) + 산 아래 물안개 -->
+        <g id="forest"></g>   <!-- 먼 산: 두뇌가 진짜 산 같은 들쭉날쭉한 능선을 만들어 그림 -->
+        <rect y="130" width="400" height="36" fill="url(#forestMist)"/>   <!-- 산 아래 물안개 -->
+        <path id="bird" d="M0 0q6 -7 12 0q6 -7 12 0" fill="none" stroke-width="2.2" stroke-linecap="round"/>  <!-- 산새 -->
+        <!-- ③ 물: 수평선부터 발 앞까지 이어진 연못 (연잎 밭도 물 위에 떠 있음) -->
+        <rect y="158" width="400" height="362" fill="url(#waterG)"/>
+        <use href="#forest" transform="translate(0 316) scale(1 -1)" opacity=".3" filter="url(#blurFore)" clip-path="url(#reflClip)"/>  <!-- 물에 비친 숲 -->
+        <rect y="158" width="400" height="362" filter="url(#mottle)" opacity=".08"/>
+        <rect y="156" width="400" height="10" fill="url(#mistG)"/>        <!-- 수평선 물안개 -->
+        <g id="farField" filter="url(#blurFar)"></g>
+        <g id="farFlowers" filter="url(#blurFar)"></g>   <!-- 아주 먼 꽃 (주인공 연꽃 단계에 맞춰 바뀜) -->
+        <g id="midField" filter="url(#blurMid)"></g>
+        <g id="midFlowers" filter="url(#blurMid)"></g>   <!-- 뒤쪽 흐린 꽃 (주인공 연꽃 단계에 맞춰 바뀜) -->
+        <ellipse id="sunStreak" cx="70" cy="420" rx="16" ry="60" fill="url(#streakG)"/>   <!-- 물에 비친 해 -->
+        <ellipse id="moonStreak" cx="320" cy="420" rx="10" ry="55" fill="url(#streakG)"/> <!-- 물에 비친 달 -->
+        <g id="glints"></g>     <!-- 물 위 가로 반짝 줄 -->
+        <g clip-path="url(#waterClip)">
+          <use href="#lotusUp" class="reflect" transform="translate(0 880) scale(1 -1)"/>     <!-- 물에 비친 연꽃 -->
+        </g>
+      </svg>
+      <!-- 가운데: 3D 비단잉어가 헤엄치는 캔버스 (koi3d.js) -->
+      <canvas id="koi3d" aria-hidden="true"></canvas>
+      <!-- 앞 그림: 물결 · 물 위 연잎 · 주인공 연꽃 · 앞쪽 흐린 잎 · 햇살 (잉어보다 앞) -->
+      <svg id="scene" viewBox="0 0 400 520" aria-hidden="true">
+        <g id="ripples"></g>    <!-- 물결 -->
+        <g id="pads"></g>       <!-- 물 위의 연잎들 -->
+        <circle id="glow" cx="200" cy="240" r="170" fill="url(#glowG)"/>
+        <g id="lotusPads"></g>  <!-- 연꽃 둘레 연잎 -->
+        <g id="lotusUp"></g>    <!-- 줄기 · 솟은 잎 · 봉오리 · 꽃 (두뇌가 단계에 따라 그림) -->
+        <g id="cloudShadow">    <!-- 흐린 날: 구름 그림자 -->
+          <ellipse cx="90" cy="300" rx="200" ry="90" fill="url(#cloudG)"/>
+          <ellipse cx="330" cy="450" rx="220" ry="100" fill="url(#cloudG)"/>
+        </g>
+        <g id="rays">           <!-- 햇살: 비스듬히 쏟아지는 빛줄기 -->
+          <g transform="rotate(-28 200 260)">
+            <rect class="ray" x="40" y="-300" width="40" height="1100" fill="url(#rayG)"/>
+            <rect class="ray" x="120" y="-300" width="70" height="1100" fill="url(#rayG)"/>
+            <rect class="ray" x="215" y="-300" width="30" height="1100" fill="url(#rayG)"/>
+            <rect class="ray" x="270" y="-300" width="60" height="1100" fill="url(#rayG)"/>
+            <rect class="ray" x="360" y="-300" width="35" height="1100" fill="url(#rayG)"/>
+          </g>
+        </g>
+        <rect id="sunWash" width="400" height="520" fill="url(#sunWashG)"/>  <!-- 따뜻한 햇빛 -->
+        <g id="sparkles"></g>   <!-- 햇살 받은 물 위 반짝임 -->
+        <rect id="tintWeather" width="400" height="520"/>  <!-- 날씨 색 -->
+        <rect id="tintTime" width="400" height="520"/>     <!-- 시간 색 (밤엔 어둡게) -->
+        <g id="extra"></g>      <!-- 물방울, 물고기 밥, 하트 같은 잠깐 나오는 것 -->
+      </svg>
+      <canvas id="lotus3d"></canvas>   <!-- 3D 연꽃 (연잎 그림 위에) -->
+        <canvas id="rain" aria-hidden="true"></canvas>
+      <p id="bubble" class="bubble" hidden></p>   <!-- 연꽃이 하는 말 -->
+    </div>
+    <!-- 3) 오늘 돌봄: 하루 3가지 이상 하면 다음 날 자라요 -->
+    <div class="careHead">
+      <span>오늘 돌봄</span>
+      <span id="dots" class="dots" aria-live="polite">○○○</span>
+    </div>
+    <div class="actions">
+      <button class="act" data-act="sun"><span class="em">☀️</span>햇볕</button>
+      <button class="act" data-act="talk"><span class="em">💬</span>말 걸기</button>
+      <button class="act" data-act="bowl"><span class="em">🔔</span>싱잉볼</button>
+      <button class="act" data-act="fish"><span class="em">🐟</span>물고기 밥</button>
+    </div>
+    <!-- 말 걸기를 누르면 나타나는 입력 칸 -->
+    <form id="talkForm" class="talk" hidden>
+      <input id="talkIn" type="text" maxlength="40" placeholder="연꽃에게 한마디" autocomplete="off">
+      <button class="btn main">보내기</button>
+    </form>
+    <button id="replantBtn" class="btn main replant" hidden>새 씨앗 심기</button>
+
+    <p class="tiny" id="testBar" hidden>연습용 <button id="bloomBtn" class="link">활짝 핀 모습 🪷</button> <button id="nextDayBtn" class="link">다음 날로 ▶</button> <button id="dayBtn" class="link">맑은 낮으로 보기 ☀️</button> <button id="resetBtn" class="link">처음부터</button></p>
+  </main>
+
+  <!-- 4) 게임 방법 창 (? 버튼, 처음 한 번 저절로 열림) -->
+  <dialog id="helpDlg" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">이렇게 해요</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><span>하루에 <b>3가지</b> 돌봐 줘요<small>☀️ 💬 🔔 🐟</small></span></li>
+      <li><span class="num">2</span><span><b>다음 날</b> 연꽃이 자라요</span></li>
+      <li><span class="num">3</span><span><b>7일째</b>에 꽃이 피어요 🪷</span></li>
+    </ol>
+    <p class="note">비 오는 날은 비가 돌봄 하나를 채워 줘요. 🔈 버튼을 누르면 빗소리·새소리가 들려요.</p>
+    <button class="btn main close">시작하기</button>
+  </dialog>
+
+  <script src="app.js"></script> <!-- 두뇌 -->
+  <script type="module" src="koi3d.js"></script> <!-- 3D 비단잉어 -->
+</body>
+</html>

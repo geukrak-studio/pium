@@ -1,0 +1,166 @@
+/* ===== 색 정하기 (극락 스튜디오: 단청 청록 + 아이보리) ===== */
+:root {
+  color-scheme: dark;
+  --bg: #121417;        /* 바탕 먹색 */
+  --ivory: #f5efe3;     /* 글자 */
+  --muted: #b9b2a5;     /* 흐린 글자 */
+  --accent: #4fd1b0;    /* 단청 청록 */
+  --line: rgb(245 239 227 / .16);
+}
+/* 시간 · 날씨 색: 하늘(--sky) · 물(--w) · 산(--mt) 색을 바꾸고, 밤엔 얇은 어둠 막을 덮음 (두뇌가 #stage에 이름표를 붙임) */
+#stage { --sky1: #3f93dc; --sky2: #d8eef8; --w1: #cfe6ee; --wf: #6f9f86; --w2: #8fc3cc; --w3: #3f8584; --mtFar: #9fbcc8; --mtNear: #8fb7a0;   /* 맑은 낮: 파란 하늘 · 하늘이 비친 맑은 물 */
+         --tint: rgb(0 0 0 / 0); --wtint: rgb(0 0 0 / 0); }
+#stage.morning { --sky1: #8fbde0; --sky2: #f6dcc0; --w1: #e6dccb; --w2: #8bb7b5; --w3: #3f7f78; --mtNear: #a9b9a0; }
+#stage.evening { --wf: #6f7f6a; --sky1: #5d5f9a; --sky2: #f2a074; --w1: #e0b49a; --w2: #7f8f94; --w3: #2f4a4a; --mtFar: #7b6f8c; --mtNear: #6f7a6a; --tint: rgb(255 120 70 / .1); }
+#stage.night   { --wf: #1d3530; --sky1: #070c1e; --sky2: #22304e; --w1: #34465c; --w2: #142a30; --w3: #061413; --mtFar: #1f2a3e; --mtNear: #0d1a16; --tint: rgb(4 12 36 / .38); }
+#stage.night.beam { --tint: rgb(4 12 36 / .15); }   /* 밤에 달빛을 쬐면 조금 밝게 */
+#stage.cloudy  { --sky1: #9aa5ae; --sky2: #d5dbde; --w1: #a3b2b0; --mtFar: #a6b0b5; --wtint: rgb(110 125 135 / .12); }
+#stage.rain    { --sky1: #66737e; --sky2: #aeb8be; --w1: #8d9c9c; --w2: #3a5f58; --mtFar: #8a969d; --wtint: rgb(80 95 110 / .22); }
+#stage.rain.night, #stage.cloudy.night { --sky1: #0e1520; --sky2: #2b3644; --w1: #2f3d48; }
+
+/* ===== 기본 ===== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; color: var(--ivory); background: var(--bg); font: 17px/1.5 "Pretendard", system-ui, sans-serif; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* 1) 위쪽 막대 */
+.appbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 520px; margin: 0 auto; padding: 16px 16px 8px; }
+.title { text-align: center; }
+h1 { margin: 0; font-size: 28px; line-height: 1.1; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.icon {
+  flex: none; width: 48px; height: 48px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 50%; background: rgb(245 239 227 / .04);
+  cursor: pointer; font-size: 20px; font-weight: 600; color: var(--muted);
+}
+.icon[aria-pressed="true"] { border-color: var(--accent); color: var(--ivory); }
+
+main { max-width: 520px; margin: 0 auto; padding: 0 16px 32px; }
+
+/* 2) 연못 장면 */
+.sceneWrap { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / .4); }
+#back { display: block; width: 100%; height: auto; }
+#koi3d, #scene, #lotus3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }   /* 잉어 캔버스와 앞 그림을 뒤 그림 위에 겹침 */
+#stage stop { transition: stop-color 2s; }
+.mt.near { fill: var(--mtNear); transition: fill 2s; }
+#tintTime { fill: var(--tint); transition: fill 2s; pointer-events: none; }
+#tintWeather { fill: var(--wtint); transition: fill 2s; pointer-events: none; }
+/* 해 · 달 · 구름: 날씨와 시간에 따라 나타났다 사라짐 */
+#sunDisc { fill: #fff3c4; filter: drop-shadow(0 0 12px #ffe7a3); }
+#moon { fill: #f3efe0; filter: drop-shadow(0 0 8px #f3efe0); }
+#sunDisc, #moon, #sunStreak, #moonStreak, #clouds, #cloudShadow, #glow, #rays, #sparkles, #sunWash { opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+#stage.sunny #sunDisc { opacity: 1; }
+#stage.sunny:not(.night) #sunStreak { opacity: .55; }
+#stage.night:not(.rain) #moon, #stage.evening.sunny #moon { opacity: 1; }
+#stage.night:not(.rain) #moonStreak { opacity: .5; }
+#sunStreak, #moonStreak { transform-box: fill-box; transform-origin: center; animation: wobble 4s ease-in-out infinite; }   /* 물에 비친 빛이 일렁임 */
+@keyframes wobble { 50% { transform: scaleX(1.4) scaleY(.94); } }
+#clouds ellipse { fill: rgb(255 255 255 / .8); }
+#stage.rain #clouds ellipse { fill: rgb(120 130 140 / .9); }
+#stage.cloudy #clouds, #stage.rain #clouds, #stage.cloudy #cloudShadow, #stage.rain #cloudShadow { opacity: 1; }
+#clouds, #cloudShadow { animation: drift 30s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translateX(40px); } }
+#stage.bloomed #glow, #stage.beam #glow { opacity: 1; }
+/* 물 위 가로 반짝 줄: 천천히 좌우로 일렁임 */
+.glint { stroke: rgb(255 255 255 / .28); stroke-linecap: round; animation: glint 6s ease-in-out infinite alternate; }
+@keyframes glint { from { transform: translateX(-6px); opacity: .4; } to { transform: translateX(6px); opacity: 1; } }
+/* 물에 비친 연꽃 */
+.reflect { opacity: .12; }
+/* 햇살: 맑은 낮엔 은은하게, 햇볕 버튼을 누르면 확 쏟아짐 */
+#stage.sunny.day #rays, #stage.sunny.morning #rays { opacity: .3; }
+#stage.sunny.evening #rays { opacity: .18; }
+#stage.beam #rays, #stage.beam #sunWash { opacity: 1; }
+#stage.sunny.day #sunWash { opacity: .3; }
+#stage.night.beam #rays { opacity: .45; }
+.ray { animation: shimmer 5s ease-in-out infinite alternate; }
+.ray:nth-child(2) { animation-duration: 7s; } .ray:nth-child(3) { animation-duration: 4s; } .ray:nth-child(4) { animation-duration: 6s; }
+@keyframes shimmer { from { opacity: .35; } to { opacity: 1; transform: translateX(14px); } }
+#stage.sunny.day #sparkles { opacity: .5; }
+#stage.beam #sparkles { opacity: 1; }
+.spark { fill: #fffbe6; transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(.2); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+/* 산새가 하늘을 가로질러 날아감 (6초) */
+#bird { stroke: #2c2f33; opacity: 0; }
+#stage.night #bird { stroke: #cfd6e4; }
+#bird.fly { animation: fly 6s linear; }
+@keyframes fly {
+  0% { opacity: 1; transform: translate(-30px, 70px); }
+  50% { transform: translate(200px, 40px); }
+  100% { opacity: 1; transform: translate(430px, 60px); }
+}
+/* 오래 안 돌보면 연꽃이 시들어 색이 빠짐 */
+#stage.wilt #lotusUp, #stage.wilt #lotusPads { filter: saturate(.25) brightness(.8); }
+/* 물결: 비스듬히 보여서 납작한 동그라미, 퍼지면서 사라짐 */
+.ripple { fill: none; stroke: rgb(255 255 255 / .5); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: ripple 1.8s ease-out forwards; }
+.ripple.big { stroke-width: 2; animation-duration: 3.2s; }
+@keyframes ripple { from { transform: scale(.15); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.float { animation: floatUp 2.2s ease-out forwards; }
+@keyframes floatUp { to { transform: translateY(-50px); opacity: 0; } }
+/* 연꽃이 바람에 살짝 흔들림 (줄기 밑동을 중심으로) */
+#lotusUp { transform-origin: 200px 402px; animation: sway 7s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+#rain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* 연꽃의 말풍선 */
+.bubble {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: 86%;
+  margin: 0; padding: 10px 16px; border-radius: 16px; background: rgb(18 20 23 / .78);
+  color: var(--ivory); font-size: 16px; text-align: center; backdrop-filter: blur(4px);
+}
+
+/* 3) 오늘 돌봄 */
+.careHead { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 8px; color: var(--muted); }
+.dots { color: var(--accent); letter-spacing: 4px; font-size: 18px; }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.act {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; padding: 8px 2px;
+  border: 1px solid var(--line); border-radius: 16px; background: rgb(245 239 227 / .04); cursor: pointer; font-size: 14px;
+}
+.act .em { font-size: 26px; line-height: 1.2; }
+.act:hover { border-color: var(--accent); }
+.act:active { transform: scale(.95); }
+.act.done { border-color: var(--accent); background: rgb(79 209 176 / .14); }
+.talk { display: flex; gap: 8px; margin-top: 10px; }
+.talk input { flex: 1; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: rgb(245 239 227 / .06); color: var(--ivory); font: inherit; }
+.btn { min-height: 48px; padding: 0 22px; border: 1px solid var(--accent); border-radius: 999px; cursor: pointer; }
+.btn.main { background: var(--accent); color: #0d1714; font-weight: 600; }
+.replant { display: block; margin: 14px auto 0; min-width: 200px; }
+.tiny { margin: 22px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+.link { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; padding: 6px; }
+
+/* 4) 게임 방법 창 */
+dialog {
+  width: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 20px;
+  background: #1a1e21; color: var(--ivory); box-shadow: 0 20px 60px rgb(0 0 0 / .5);
+}
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog h2 { margin: 0; font-size: 22px; }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+.steps li { display: flex; align-items: center; gap: 14px; font-size: 19px; }
+.steps .num { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgb(79 209 176 / .18); color: var(--accent); font-weight: 700; }
+.steps small { display: block; color: var(--muted); font-size: 15px; }
+.note { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+dialog .close { margin-top: 20px; width: 100%; }
+@media (max-width: 420px) {
+  .act { font-size: 12px; min-height: 70px; }
+  .act .em { font-size: 22px; }
+}
+.doneTxt { letter-spacing: 0; font-size: 15px; margin-left: 4px; }   /* "다 했어요"는 글자 간격을 보통으로 */
+
+#stage.wilt #lotus3d { filter: saturate(.25) brightness(.8); }   /* 돌봄을 못 받으면 3D 연꽃도 시들한 색 */
+
+/* 말 걸기: 내가 적은 말이 연꽃 위쪽에 나타나 하늘로 둥실 떠오르며 흐려짐 */
+.myWords {
+  position: absolute; left: 50%; bottom: 60%; margin: 0; max-width: 80%;
+  transform: translateX(-50%); text-align: center; pointer-events: none;
+  color: #fff; font-size: 19px; font-weight: 600; line-height: 1.4; word-break: keep-all;
+  text-shadow: 0 1px 3px rgb(0 40 50 / .55), 0 0 14px rgb(255 255 255 / .5);
+  animation: wordsUp 4.2s ease-out forwards;
+}
+@keyframes wordsUp {
+  0%   { opacity: 0; transform: translate(-50%, 20px); }
+  15%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -90px) scale(.9); filter: blur(1px); }
+}
