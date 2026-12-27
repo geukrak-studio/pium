@@ -570,21 +570,40 @@
       floatUp("💕", fx, fy - 20); say("물고기 친구가 좋아해요");
     }
   }));
+  // 한글 입력 문제 고치기: 한글은 글자를 "조립 중"인 상태가 있어요 (ㅇ+ㅏ+ㄴ → 안).
+  //   조립 중에 엔터를 누르면, 브라우저에 따라 첫 엔터는 "글자 조립 끝내기"로만 쓰이고 안 보내져서 두 번 눌러야 했어요.
+  //   그래서 엔터는 우리가 직접 받아서: 조립 중이면 조립이 끝나는 순간 보내고, 아니면 바로 보내요. (한 번만 보내지게 잠금)
+  let composing = false, sendAfterIME = false, lastSend = 0;
+  const sendTalk = () => { if (Date.now() - lastSend < 500) return; lastSend = Date.now(); $("#talkForm").requestSubmit(); };
+  $("#talkIn").addEventListener("compositionstart", () => { composing = true; });
+  $("#talkIn").addEventListener("compositionend", () => {
+    composing = false;
+    if (sendAfterIME) { sendAfterIME = false; setTimeout(sendTalk, 0); }
+  });
+  $("#talkIn").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();                               // 브라우저가 알아서 보내지 않게 (두 번 보내지는 것도 막음)
+    if (composing || e.isComposing) {
+      sendAfterIME = true;
+      setTimeout(() => { if (sendAfterIME) { sendAfterIME = false; sendTalk(); } }, 150);   // 조립 끝 신호가 안 오는 브라우저 대비: 잠깐 뒤 그냥 보냄
+    } else setTimeout(sendTalk, 0);
+  });
   $("#talkForm").addEventListener("submit", (e) => {
-    unlock();
     e.preventDefault();
+    if (Date.now() - lastSend > 500) lastSend = Date.now();   // "보내기" 버튼으로 보낸 경우도 잠금
+    unlock();
     const words = $("#talkIn").value.trim();
     $("#talkIn").value = "";
     $("#talkForm").hidden = true;
     care("talk");
-    // 내가 적은 말이 연못 아래에서 연꽃 쪽으로 둥실 떠올라 사라짐 → 연꽃이 듣고 나서 대답
+    // 내가 적은 말이 연꽃 위쪽에서 하늘로 둥실 떠올라 사라짐 → 연꽃이 듣고 나서 대답
     if (words) {
       const p = document.createElement("p");
       p.className = "myWords"; p.textContent = words;
       stage.appendChild(p);
       setTimeout(() => p.remove(), 4200);
     }
-    setTimeout(() => say(/사랑|좋아/.test(words) ? "저도 좋아해요 🪷" : pick(REPLY), 4000), words ? 2600 : 0);
+    setTimeout(() => say(/사랑|좋아/.test(words) ? "저도 좋아해요 🪷" : pick(REPLY), 4000), words ? 1500 : 0);   // 내 말이 떠오르고 잠깐 뒤에 대답
   });
 
   const FEED_SPOTS = [[330, 420], [100, 400], [60, 450], [370, 398], [150, 392]];   // 연잎에 가려지지 않는 트인 물 위
