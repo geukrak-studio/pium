@@ -150,13 +150,19 @@ dialog .close { margin-top: 20px; width: 100%; }
 
 #stage.wilt #lotus3d { filter: saturate(.25) brightness(.8); }   /* 돌봄을 못 받으면 3D 연꽃도 시들한 색 */
 
-/* 말 걸기: 내가 적은 말이 연꽃 위쪽에 나타나 하늘로 둥실 떠오르며 흐려짐 */
+/* 말 걸기: 내가 적은 말이 하얀 말풍선에 담겨 연꽃 위쪽에 나타나고, 하늘로 둥실 떠오르며 흐려짐 */
 .myWords {
-  position: absolute; left: 50%; bottom: 60%; margin: 0; max-width: 80%;
+  position: absolute; left: 50%; bottom: 60%; margin: 0; max-width: 78%;
+  padding: 9px 16px; border-radius: 18px;
+  background: rgb(255 255 255 / .92); color: #2a3a3a;
+  box-shadow: 0 4px 14px rgb(0 30 40 / .25);
   transform: translateX(-50%); text-align: center; pointer-events: none;
-  color: #fff; font-size: 19px; font-weight: 600; line-height: 1.4; word-break: keep-all;
-  text-shadow: 0 1px 3px rgb(0 40 50 / .55), 0 0 14px rgb(255 255 255 / .5);
+  font-size: 17px; font-weight: 600; line-height: 1.4; word-break: keep-all;
   animation: wordsUp 4.2s ease-out forwards;
+}
+.myWords::after {            /* 말풍선 꼬리: 아래(연꽃) 쪽을 가리키는 작은 삼각형 */
+  content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  border: 8px solid transparent; border-bottom: 0; border-top-color: rgb(255 255 255 / .92);
 }
 @keyframes wordsUp {
   0%   { opacity: 0; transform: translate(-50%, 20px); }
